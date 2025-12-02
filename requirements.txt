@@ -1,0 +1,12 @@
+fastapi[standard]
+dotenv
+pydantic
+azure-ai-projects
+# azure-ai-agents
+aiohttp
+azure-identity
+# azure-monitor-opentelemetry
+# opentelemetry-sdk
+requests
+azure-cognitiveservices-speech
+openai
