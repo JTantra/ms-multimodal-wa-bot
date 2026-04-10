@@ -1,7 +1,7 @@
 fastapi[standard]
 dotenv
 pydantic
-azure-ai-projects
+azure-ai-projects>=2.0.0b2
 # azure-ai-agents
 aiohttp
 azure-identity

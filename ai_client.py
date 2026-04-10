@@ -27,31 +27,35 @@ class AiAgent:
         self.credential = DefaultAzureCredential()
         self.client = None
 
-    async def chat(self, agent_id: str, channel: str, channel_id: str, prompt: str):
+    async def chat(self, agent_name: str, channel: str, channel_id: str, prompt: str):
         async with AIProjectClient(
             endpoint=self.project_endpoint, credential=self.credential
-        ) as client:
-            thread_id = session_store.get_thread_id(channel, channel_id)
-            if not thread_id:
-                thread_id = (await client.agents.threads.create()).id
-                print(f"Created thread, thread ID: {thread_id}")
-                session_store.set_thread_id(channel, channel_id, thread_id)
+        ) as project_client:
+            openai_client = project_client.get_openai_client()
 
-            run = await client.agents.runs.create_and_process(
-                thread_id=thread_id,
-                agent_id=agent_id,
-                additional_messages=[{"role": "user", "content": prompt}],
+            conversation_id = session_store.get_thread_id(channel, channel_id)
+
+            if not conversation_id:
+                conversation = await openai_client.conversations.create(
+                    items=[{"type": "message", "role": "user", "content": prompt}],
+                )
+                conversation_id = conversation.id
+                print(f"Created conversation, ID: {conversation_id}")
+                session_store.set_thread_id(channel, channel_id, conversation_id)
+            else:
+                await openai_client.conversations.items.create(
+                    conversation_id=conversation_id,
+                    items=[{"type": "message", "role": "user", "content": prompt}],
+                )
+
+            response = await openai_client.responses.create(
+                conversation=conversation_id,
+                extra_body={"agent": {"name": agent_name, "type": "agent_reference"}},
+                input="",
             )
 
-            if run.status == "failed":
-                print(f"Run failed: {run.last_error}")
-                return run.last_error
-            else:
-                message = await client.agents.messages.get_last_message_text_by_role(
-                    thread_id=thread_id, role="assistant"
-                )
-                print(f"agent: {message.text.value}")
-                return message.text.value
+            print(f"agent: {response.output_text}")
+            return response.output_text
 
     async def completion(
         self,
@@ -62,13 +66,11 @@ class AiAgent:
         schema=None,
     ) -> str:
         try:
-            project = AIProjectClient(
+            async with AIProjectClient(
                 endpoint=self.project_endpoint, credential=self.credential
-            )
-            async with await project.get_openai_client(
-                api_version="2025-04-01-preview"
-            ) as client:
-                response = await client.chat.completions.create(
+            ) as project_client:
+                openai_client = project_client.get_openai_client()
+                response = await openai_client.chat.completions.create(
                     model=model,
                     response_format={
                         "type": response_format

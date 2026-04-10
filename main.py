@@ -42,7 +42,7 @@ async def process_whatsapp_message(body: dict):
                 recipient = change["value"]["contacts"][0]["wa_id"]
                 
                 agent = AiAgent(os.getenv("AZURE_FOUNDRY_PROJECT_ENDPOINT"))
-                agent_id = os.getenv("AZURE_FOUNDRY_AGENT_ID")
+                agent_name = os.getenv("AZURE_FOUNDRY_AGENT_NAME")
                 message = change["value"]["messages"][0]
                 wa_client = WhatsappClient(access_token=os.getenv("FB_GRAPH_API_TOKEN"), phone_number_id=os.getenv("WHATSAPP_PHONE_NUMBER_ID"))
 
@@ -90,7 +90,7 @@ async def process_whatsapp_message(body: dict):
                     input_text = message["text"]["body"]
                     
                 res = await agent.chat(
-                    agent_id=agent_id, 
+                    agent_name=agent_name, 
                     channel="whatsapp", 
                     channel_id=recipient,
                     prompt=input_text
