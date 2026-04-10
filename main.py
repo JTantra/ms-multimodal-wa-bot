@@ -13,6 +13,7 @@ from session_store import get_thread_id
 from ai_client import AiAgent, SpeechService
 from whatsapp import WhatsappClient
 from dotenv import load_dotenv
+import asyncio
 load_dotenv()
 
 @app.get("/webhook")
@@ -31,11 +32,8 @@ async def webhook_verify(
         logging.warning("Webhook verification failed")
         return PlainTextResponse(content="Forbidden", status_code=403)
 
-@app.post("/webhook")
-async def webhook_post(body: dict = Body()):
+async def process_whatsapp_message(body: dict):
     try:
-        print('Python HTTP trigger function processed a request.')
-        
         if body.get("object") == 'whatsapp_business_account':
             change = body["entry"][0]["changes"][0]
             if change["field"] == "messages" and change["value"].get("messages"):
@@ -98,10 +96,21 @@ async def webhook_post(body: dict = Body()):
                     prompt=input_text
                 )
                 await wa_client.send_text(recipient, res)
+    except Exception as e:
+        logging.error(f"Error processing WhatsApp message: {e}")
+        await wa_client.debug_text(recipient, f"Error processing: {e}, {e.__traceback__}")
+        
+
+@app.post("/webhook")
+async def webhook_post(body: dict = Body()):
+    try:
+        print('Python HTTP trigger function processed a request.')
+        
+        asyncio.create_task(process_whatsapp_message(body))
+
         return {"success": True}
     except Exception as e:
         logging.error(f"Error processing webhook: {e}")
-        await wa_client.debug_text(recipient, f"Error processing: {e}, {e.__traceback__}")
         return {"success": False, "message": str(e)}
 
 @app.get("/health")

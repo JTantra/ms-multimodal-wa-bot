@@ -74,7 +74,7 @@ class WhatsappClient:
     
     async def debug_text(self, to: str, text: str):
         if os.getenv("WHATSAPP_DEBUG", "false").lower() == "true":
-            await self.send_text(to, text)
+            await self.send_text(to, f"=====DEBUG TEXT=====\n\n{text}")
     
     async def download_media(self, media_id: str) -> bytes:
         # Step 1: Get the media URL

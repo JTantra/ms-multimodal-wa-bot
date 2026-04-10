@@ -185,15 +185,22 @@ class SpeechService:
             subscription=self.subscription_key, endpoint=self.endpoint
         )
         speech_config.speech_recognition_language = "en-US"
+        auto_detect_source_language_config = speechsdk.languageconfig.AutoDetectSourceLanguageConfig(
+            languages=["en-US", "id-ID"])
 
         speech_recognizer = speechsdk.SpeechRecognizer(
             speech_config=speech_config,
+            auto_detect_source_language_config=auto_detect_source_language_config,
             audio_config=self._audio_from_bytes(audio_bytes),
         )
 
         speech_recognition_result = speech_recognizer.recognize_once_async().get()
 
         if speech_recognition_result.reason == speechsdk.ResultReason.RecognizedSpeech:
+            detected_language = speech_recognition_result.properties.get(
+                speechsdk.PropertyId.SpeechServiceConnection_AutoDetectSourceLanguageResult
+            )
+            print(f"Detected language: {detected_language}")
             print("Recognized: {}".format(speech_recognition_result.text))
             return speech_recognition_result.text
         elif speech_recognition_result.reason == speechsdk.ResultReason.NoMatch:
